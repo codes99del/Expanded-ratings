@@ -12,6 +12,7 @@ Pushed from this project via git. Project files are the source of truth. Rating 
 - data/ratings-data.json refreshed to match data/ratings-data.js.
 - Dropdown headings: Side Discharge now shows (R454B); Top Discharge Two-Piece shows (R32) and its PDFs print R32.
 - Side Discharge (SD) and Top Discharge (TD) archived: moved to the bottom of the list, grayed out and labeled "Archived", still selectable. Default selection is now 24K Side Discharge Two-Piece (S2-24).
+- Top Discharge Two-Piece (T2) heating replaced with the R32 heating worksheet (20260910); previously a copy of Top Discharge data. T2 cooling still awaits its R32 worksheet.
 
 ## Screen map
 | Project screen | Repo file |
