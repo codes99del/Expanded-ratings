@@ -11,6 +11,7 @@ Pushed from this project via git. Project files are the source of truth. Rating 
 - Batch panel (Alt+Shift+B): new "Download data table (CSV)" button — one row per tonnage with heating at 17/26/30/47°F and total/sensible/latent cooling at 95/100/102/104°F.
 - data/ratings-data.json refreshed to match data/ratings-data.js.
 - Dropdown headings: Side Discharge now shows (R454B); Top Discharge Two-Piece shows (R32) and its PDFs print R32.
+- Side Discharge (SD) and Top Discharge (TD) archived: moved to the bottom of the list, grayed out and labeled "Archived", still selectable. Default selection is now 24K Side Discharge Two-Piece (S2-24).
 
 ## Screen map
 | Project screen | Repo file |
