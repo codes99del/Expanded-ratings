@@ -44,7 +44,10 @@
             <div>{{ m.label }} — AHRI {{ m.ahri }} — {{ m.cfm }} CFM</div>
           </sc-for>
         </div>
-        <button class="btn btn-primary" style="align-self:flex-start;" onClick="{{ onRunBatch }}">{{ batchButtonLabel }}</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="btn btn-primary" onClick="{{ onRunBatch }}">{{ batchButtonLabel }}</button>
+          <button class="btn btn-secondary" onClick="{{ onExportCsv }}">Download data table (CSV)</button>
+        </div>
         <sc-for list="{{ batchLog }}" as="line" hint-placeholder-count="0">
           <div style="font-size:12px;">{{ line }}</div>
         </sc-for>
@@ -256,7 +259,7 @@
 <script type="text/x-dc" data-dc-script data-props="{
   &quot;strictRangeValidation&quot;: { &quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Behavior&quot; },
   &quot;resultUnits&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;Btuh&quot;, &quot;options&quot;: [&quot;Btuh&quot;, &quot;kBtuh&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Behavior&quot; },
-  &quot;defaultComboId&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;SD-24&quot;, &quot;options&quot;: [&quot;SD-24&quot;, &quot;SD-36&quot;, &quot;SD-48&quot;, &quot;SD-60&quot;, &quot;TD-24&quot;, &quot;TD-36&quot;, &quot;TD-48&quot;, &quot;TD-60&quot;, &quot;S2-24&quot;, &quot;S2-36&quot;, &quot;S2-48&quot;, &quot;S2-60&quot;, &quot;EM-24&quot;, &quot;EM-36&quot;, &quot;EM-48&quot;, &quot;EM-60&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Behavior&quot; }
+  &quot;defaultComboId&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;SD-24&quot;, &quot;options&quot;: [&quot;SD-24&quot;, &quot;SD-36&quot;, &quot;SD-48&quot;, &quot;SD-60&quot;, &quot;TD-24&quot;, &quot;TD-36&quot;, &quot;TD-48&quot;, &quot;TD-60&quot;, &quot;S2-24&quot;, &quot;S2-36&quot;, &quot;S2-48&quot;, &quot;S2-60&quot;, &quot;T2-24&quot;, &quot;T2-36&quot;, &quot;T2-48&quot;, &quot;T2-60&quot;, &quot;EM-24&quot;, &quot;EM-36&quot;, &quot;EM-48&quot;, &quot;EM-60&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Behavior&quot; }
 }">
 class Component extends DCLogic {
   state = {
@@ -304,8 +307,8 @@ class Component extends DCLogic {
   }
 
   printMeta(combo) {
-    const disc = { side: 'Side discharge', top: 'Top discharge', side2: 'Side discharge, two-piece air handler' }[combo.discharge];
-    const ref = combo.id && combo.id.startsWith('S2-') ? 'R32' : (combo.id && /^(SD|TD)-/.test(combo.id) ? 'R454B' : '');
+    const disc = { side: 'Side discharge', top: 'Top discharge', side2: 'Side discharge, two-piece air handler', top2: 'Top discharge, two-piece air handler' }[combo.discharge];
+    const ref = combo.id && combo.id.startsWith('S2-') ? 'R32' : (combo.id && /^(SD|TD|T2)-/.test(combo.id) ? 'R454B' : '');
     return {
       title: (combo.brand || '') + ' ' + (combo.tonnage / 12) + ' Ton Heat Pump',
       config: [ref, disc].filter(Boolean).join(' \u00b7 ') || combo.label || '',
@@ -411,6 +414,44 @@ class Component extends DCLogic {
     }
   };
 
+  exportCsv = () => {
+    const sel = this.getCombo();
+    if (!sel || !this.interp) return;
+    const clamp = this.props.strictRangeValidation === false;
+    const pairs = [[95, 17], [100, 26], [102, 30], [104, 47]];
+    const rnd = (v) => (v == null || isNaN(v)) ? '' : Math.round(v);
+    const head = ['Model', 'AHRI', 'Outdoor unit', 'Indoor unit',
+      'Heat 17F', 'Heat 26F', 'Heat 30F', 'Heat 47F', 'Total cooling',
+      'Sensible 95F', 'Sensible 100F', 'Sensible 102F', 'Sensible 104F', 'Airflow CFM',
+      'Total cool 95F', 'Total cool 100F', 'Total cool 102F', 'Total cool 104F',
+      'Latent 95F', 'Latent 100F', 'Latent 102F', 'Latent 104F'];
+    const rows = [head], notes = [];
+    for (const combo of this.familyOf(sel)) {
+      const cfm = parseFloat(this.defaultBatchCfm(combo));
+      const H = [], T = [], S = [], LA = [];
+      for (const [oc, oh] of pairs) {
+        let c = null, h = null;
+        if (combo.cooling) { try { c = this.interp.interpolateCooling(combo.cooling, { cfm, odb: oc, iwb: 63, idb: 77 }, clamp); } catch (e) { notes.push(combo.label + ' cooling ' + oc + '°F: ' + (e.message || e)); } }
+        if (combo.heating) { try { h = this.interp.interpolateHeating(combo.heating, { cfm, id: 68, odb: oh }, clamp); } catch (e) { notes.push(combo.label + ' heating ' + oh + '°F: ' + (e.message || e)); } }
+        H.push(h ? rnd(h.totalBtuh) : '');
+        T.push(c ? rnd(c.totalBtuh) : '');
+        S.push(c ? rnd(c.sensibleBtuh) : '');
+        LA.push(c ? rnd(c.latentBtuh) : '');
+      }
+      const parts = combo.modelName.split(' + ');
+      rows.push([combo.label, combo.ahri || '', parts[0] || '', parts[1] || '', ...H, T[0], ...S, rnd(cfm), ...T, ...LA]);
+    }
+    const esc = (v) => { const s = String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const csv = '﻿' + rows.map(r => r.map(esc).join(',')).join('\r\n');
+    const name = 'Expanded Ratings Table - ' + sel.label.replace(/^\d+K\s*/, '') + '.csv';
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    this.setState({ batchLog: ['Saved ' + name].concat(notes) });
+  };
+
   loadData(attempt) {
     if (window.RATINGS && window.RatingsInterp) {
       this.RATINGS = window.RATINGS;
@@ -513,6 +554,7 @@ class Component extends DCLogic {
       { label: 'VillaTherm — Side Discharge', items: combos.filter(c => c.id.startsWith('SD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
       { label: 'VillaTherm — Top Discharge', items: combos.filter(c => c.id.startsWith('TD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
       { label: 'VillaTherm — Side Discharge, Two-Piece AHU (R32)', items: combos.filter(c => c.id.startsWith('S2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
+      { label: 'VillaTherm — Top Discharge, Two-Piece AHU (R454B)', items: combos.filter(c => c.id.startsWith('T2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
       { label: 'Emeric', items: combos.filter(c => c.id.startsWith('EM-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
     ].filter(g => g.items.length);
 
@@ -573,6 +615,7 @@ class Component extends DCLogic {
       batchFamily: this.familyOf(combo).map(c => ({ label: c.label, ahri: c.ahri || '—', cfm: Number(this.defaultBatchCfm(c)).toLocaleString() })),
       batchFamilyLabel: combo ? combo.label.replace(/^\d+K\s*/, '') + ' — all tonnages' : '',
       onRunBatch: this.runBatch,
+      onExportCsv: this.exportCsv,
       batchButtonLabel: this.state.batchRunning ? 'Exporting…' : 'Run batch & download ' + this.familyOf(combo).length * 4 + ' PDFs',
       batchLog: this.state.batchLog,
       resultsCoolingPresent: !!(results && results.cooling),

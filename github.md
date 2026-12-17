@@ -1,14 +1,19 @@
-repo: awesomerelaxingsounds99-del/Expanded-ratings
+repo: codes99del/Expanded-ratings
 branch: main
 
 ## Last sync
-date: 2026-08-04T00:00:00Z
-Repo is empty (no commits yet) — nothing imported. This project's own files (Ratings Calculator.dc.html, data/, _ds/, support.js) are the source of truth; not yet pushed to the repo (no write access from this environment — user needs to upload manually or via git).
+date: 2026-12-17T00:00:00Z
+Pushed from this project via git. Project files are the source of truth. Rating data is maintained in the "Equipment Ratings Master" Claude Sheet and synced into data/ratings-data.js.
 
 ### Updated in this project
-- No sync performed yet; repo has no commits to read.
+- Rating data now comes from the Equipment Ratings Master sheet (Equipment / Cooling / Heating tabs).
+- Added 4 top-discharge two-piece AHU combinations (T2, R454B, 24/36/48/60K) with cooling and heating data, as their own group in the equipment list.
+- Batch panel (Alt+Shift+B): new "Download data table (CSV)" button — one row per tonnage with heating at 17/26/30/47°F and total/sensible/latent cooling at 95/100/102/104°F.
+- data/ratings-data.json refreshed to match data/ratings-data.js.
 
 ## Screen map
 | Project screen | Repo file |
 | --- | --- |
-| Ratings Calculator.dc.html | (not yet pushed) |
+| Ratings Calculator.dc.html | Ratings Calculator.dc.html |
+| Rating dataset | data/ratings-data.js |
+| Interpolation engine | data/interpolate.js |
