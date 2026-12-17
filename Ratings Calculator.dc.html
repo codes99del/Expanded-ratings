@@ -73,9 +73,9 @@
           <label for="combo-select">Equipment combination</label>
           <select id="combo-select" class="input" value="{{ comboId }}" onChange="{{ onSelectCombo }}">
             <sc-for list="{{ groups }}" as="group" hint-placeholder-count="3">
-              <optgroup label="{{ group.label }}">
+              <optgroup label="{{ group.label }}" style="{{ group.style }}">
                 <sc-for list="{{ group.items }}" as="item" hint-placeholder-count="4">
-                  <option value="{{ item.id }}">{{ item.optionLabel }}</option>
+                  <option value="{{ item.id }}" style="{{ item.style }}">{{ item.optionLabel }}</option>
                 </sc-for>
               </optgroup>
             </sc-for>
@@ -259,7 +259,7 @@
 <script type="text/x-dc" data-dc-script data-props="{
   &quot;strictRangeValidation&quot;: { &quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;Behavior&quot; },
   &quot;resultUnits&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;Btuh&quot;, &quot;options&quot;: [&quot;Btuh&quot;, &quot;kBtuh&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Behavior&quot; },
-  &quot;defaultComboId&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;SD-24&quot;, &quot;options&quot;: [&quot;SD-24&quot;, &quot;SD-36&quot;, &quot;SD-48&quot;, &quot;SD-60&quot;, &quot;TD-24&quot;, &quot;TD-36&quot;, &quot;TD-48&quot;, &quot;TD-60&quot;, &quot;S2-24&quot;, &quot;S2-36&quot;, &quot;S2-48&quot;, &quot;S2-60&quot;, &quot;T2-24&quot;, &quot;T2-36&quot;, &quot;T2-48&quot;, &quot;T2-60&quot;, &quot;EM-24&quot;, &quot;EM-36&quot;, &quot;EM-48&quot;, &quot;EM-60&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Behavior&quot; }
+  &quot;defaultComboId&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;default&quot;: &quot;S2-24&quot;, &quot;options&quot;: [&quot;SD-24&quot;, &quot;SD-36&quot;, &quot;SD-48&quot;, &quot;SD-60&quot;, &quot;TD-24&quot;, &quot;TD-36&quot;, &quot;TD-48&quot;, &quot;TD-60&quot;, &quot;S2-24&quot;, &quot;S2-36&quot;, &quot;S2-48&quot;, &quot;S2-60&quot;, &quot;T2-24&quot;, &quot;T2-36&quot;, &quot;T2-48&quot;, &quot;T2-60&quot;, &quot;EM-24&quot;, &quot;EM-36&quot;, &quot;EM-48&quot;, &quot;EM-60&quot;], &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Behavior&quot; }
 }">
 class Component extends DCLogic {
   state = {
@@ -550,12 +550,19 @@ class Component extends DCLogic {
     const combo = this.getCombo();
     const combos = this.RATINGS || [];
     const label = (c) => `${c.tonnage}K — ${c.modelName}`;
+    // Archived families stay selectable but sit at the bottom of the list, grayed out.
+    const ARCHIVED_STYLE = 'color:#8c8c8c;';
+    const group = (lbl, prefix, archived) => ({
+      label: (archived ? 'Archived — ' : '') + lbl,
+      style: archived ? ARCHIVED_STYLE : '',
+      items: combos.filter(c => c.id.startsWith(prefix)).map(c => ({ id: c.id, optionLabel: label(c), style: archived ? ARCHIVED_STYLE : '' })),
+    });
     const groups = [
-      { label: 'VillaTherm — Side Discharge (R454B)', items: combos.filter(c => c.id.startsWith('SD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
-      { label: 'VillaTherm — Top Discharge', items: combos.filter(c => c.id.startsWith('TD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
-      { label: 'VillaTherm — Side Discharge, Two-Piece AHU (R32)', items: combos.filter(c => c.id.startsWith('S2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
-      { label: 'VillaTherm — Top Discharge, Two-Piece AHU (R32)', items: combos.filter(c => c.id.startsWith('T2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
-      { label: 'Emeric', items: combos.filter(c => c.id.startsWith('EM-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
+      group('VillaTherm — Side Discharge, Two-Piece AHU (R32)', 'S2-'),
+      group('VillaTherm — Top Discharge, Two-Piece AHU (R32)', 'T2-'),
+      group('Emeric', 'EM-'),
+      group('VillaTherm — Side Discharge (R454B)', 'SD-', true),
+      group('VillaTherm — Top Discharge', 'TD-', true),
     ].filter(g => g.items.length);
 
     let coolingR = null, heatingR = null;
@@ -576,7 +583,8 @@ class Component extends DCLogic {
 
     const parts = combo ? combo.modelName.split(' + ') : ['', ''];
     const dischargeLabel = combo ? ({ side: 'Side Discharge', top: 'Top Discharge', side2: 'Side Discharge · Two-Piece AHU (R32)', top2: 'Top Discharge · Two-Piece AHU (R454B)', na: '' }[combo.discharge] || '') : '';
-    const kickerLabel = combo ? (combo.brand + (dischargeLabel ? ' — ' + dischargeLabel : '')) : '';
+    const isArchived = !!combo && /^(SD|TD)-/.test(combo.id);
+    const kickerLabel = combo ? (combo.brand + (dischargeLabel ? ' — ' + dischargeLabel : '') + (isArchived ? ' — Archived' : '')) : '';
 
     const results = this.state.results;
     return {
