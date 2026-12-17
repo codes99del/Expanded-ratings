@@ -308,7 +308,7 @@ class Component extends DCLogic {
 
   printMeta(combo) {
     const disc = { side: 'Side discharge', top: 'Top discharge', side2: 'Side discharge, two-piece air handler', top2: 'Top discharge, two-piece air handler' }[combo.discharge];
-    const ref = combo.id && combo.id.startsWith('S2-') ? 'R32' : (combo.id && /^(SD|TD|T2)-/.test(combo.id) ? 'R454B' : '');
+    const ref = combo.id && /^(S2|T2)-/.test(combo.id) ? 'R32' : (combo.id && /^(SD|TD)-/.test(combo.id) ? 'R454B' : '');
     return {
       title: (combo.brand || '') + ' ' + (combo.tonnage / 12) + ' Ton Heat Pump',
       config: [ref, disc].filter(Boolean).join(' \u00b7 ') || combo.label || '',
@@ -551,10 +551,10 @@ class Component extends DCLogic {
     const combos = this.RATINGS || [];
     const label = (c) => `${c.tonnage}K — ${c.modelName}`;
     const groups = [
-      { label: 'VillaTherm — Side Discharge', items: combos.filter(c => c.id.startsWith('SD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
+      { label: 'VillaTherm — Side Discharge (R454B)', items: combos.filter(c => c.id.startsWith('SD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
       { label: 'VillaTherm — Top Discharge', items: combos.filter(c => c.id.startsWith('TD-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
       { label: 'VillaTherm — Side Discharge, Two-Piece AHU (R32)', items: combos.filter(c => c.id.startsWith('S2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
-      { label: 'VillaTherm — Top Discharge, Two-Piece AHU (R454B)', items: combos.filter(c => c.id.startsWith('T2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
+      { label: 'VillaTherm — Top Discharge, Two-Piece AHU (R32)', items: combos.filter(c => c.id.startsWith('T2-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
       { label: 'Emeric', items: combos.filter(c => c.id.startsWith('EM-')).map(c => ({ id: c.id, optionLabel: label(c) })) },
     ].filter(g => g.items.length);
 

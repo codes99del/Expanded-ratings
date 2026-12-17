@@ -7,9 +7,10 @@ Pushed from this project via git. Project files are the source of truth. Rating 
 
 ### Updated in this project
 - Rating data now comes from the Equipment Ratings Master sheet (Equipment / Cooling / Heating tabs).
-- Added 4 top-discharge two-piece AHU combinations (T2, R454B, 24/36/48/60K) with cooling and heating data, as their own group in the equipment list.
+- Added 4 top-discharge two-piece AHU combinations (T2, R32, 24/36/48/60K) with cooling and heating data, as their own group in the equipment list.
 - Batch panel (Alt+Shift+B): new "Download data table (CSV)" button — one row per tonnage with heating at 17/26/30/47°F and total/sensible/latent cooling at 95/100/102/104°F.
 - data/ratings-data.json refreshed to match data/ratings-data.js.
+- Dropdown headings: Side Discharge now shows (R454B); Top Discharge Two-Piece shows (R32) and its PDFs print R32.
 
 ## Screen map
 | Project screen | Repo file |
