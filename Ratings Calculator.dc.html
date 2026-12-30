@@ -277,9 +277,37 @@ class Component extends DCLogic {
   componentDidMount() {
     this.loadData();
     window.addEventListener('keydown', this.onKey);
+    window.addEventListener('beforeprint', this.onBeforePrint);
+    window.addEventListener('afterprint', this.onAfterPrint);
   }
 
-  componentWillUnmount() { window.removeEventListener('keydown', this.onKey); }
+  componentWillUnmount() {
+    window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('beforeprint', this.onBeforePrint);
+    window.removeEventListener('afterprint', this.onAfterPrint);
+  }
+
+  // Browsers name a printed / saved PDF after document.title, so set it to
+  // "EXP AHRI <ref>_<cooling OD>°F_<heating OD>°F" while printing results.
+  printFileName() {
+    const r = this.state.results, combo = this.getCombo();
+    if (!r || !combo) return null;
+    const parts = ['EXP AHRI ' + (combo.ahri || combo.id)];
+    if (r.cooling && r.inputs.odbC !== null && r.inputs.odbC !== '') parts.push(String(r.inputs.odbC).trim() + '\u00b0F');
+    if (r.heating && r.inputs.odbH !== null && r.inputs.odbH !== '') parts.push(String(r.inputs.odbH).trim() + '\u00b0F');
+    return parts.join('_');
+  }
+
+  onBeforePrint = () => {
+    const name = this.printFileName();
+    if (!name) return;
+    if (this._titleBeforePrint === undefined) this._titleBeforePrint = document.title;
+    document.title = name;
+  };
+
+  onAfterPrint = () => {
+    if (this._titleBeforePrint !== undefined) { document.title = this._titleBeforePrint; this._titleBeforePrint = undefined; }
+  };
 
   onKey = (e) => {
     if (e.altKey && e.shiftKey && e.code === 'KeyB') { e.preventDefault(); this.setState(s => ({ showBatch: !s.showBatch })); }
@@ -536,7 +564,9 @@ class Component extends DCLogic {
     // and in a standalone/offline copy of this file, so attempt it, but don't depend on it:
     // this page's own layout already hides the .no-print controls under @media print, so the
     // browser's own Ctrl/Cmd+P (or Share > Print) always produces a clean printout regardless.
+    this.onBeforePrint();
     try { window.print(); } catch (e) {}
+    this.onAfterPrint();
     this.setState({ showPrintTip: true });
   };
 
